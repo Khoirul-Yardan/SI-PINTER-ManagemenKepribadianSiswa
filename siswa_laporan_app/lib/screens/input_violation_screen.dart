@@ -4,8 +4,8 @@ import '../models/student_model.dart';
 import '../constants/violation_types.dart';
 import '../providers/auth_provider.dart';
 import '../providers/violation_provider.dart';
+import '../services/supabase_service.dart';
 import '../utils/debounce.dart';
-import '../utils/search_helper.dart';
 
 class InputViolationScreen extends StatefulWidget {
   const InputViolationScreen({super.key});
@@ -26,7 +26,7 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
   DateTime? _selectedDate;
   late Debouncer _debouncer;
   Student? _selectedStudent;
-  bool _nisFromBarcode = false;  // 🔍 Track if NIS was scanned from barcode
+  bool _nisFromBarcode = false;
 
   List<Student> _searchResults = [];
   bool _isSearching = false;
@@ -41,10 +41,11 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
     _deskripsiController = TextEditingController();
     _selectedDate = DateTime.now();
     _debouncer = Debouncer(milliseconds: 300);
-    
-    // 🔍 Handle pre-filled NIS from barcode scanner or other sources
+
+    // Handle pre-filled NIS from barcode scanner
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final Map<String, dynamic>? args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      final Map<String, dynamic>? args =
+          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
       if (args != null && args.containsKey('nisPreFilled')) {
         final nisPreFilled = args['nisPreFilled'] as String;
         print('📱 [InputViolationScreen] NIS pre-filled dari barcode: $nisPreFilled');
@@ -68,14 +69,18 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
     super.dispose();
   }
 
+  // ==================== PERBAIKAN PENCARIAN SISWA ====================
+  // Menggunakan server-side search via Supabase
   void _onNisChanged(String value) {
     _debouncer.run(() async {
-      if (value.isEmpty) {
+      final query = value.trim();
+      if (query.isEmpty) {
         setState(() {
           _searchResults = [];
           _showSuggestions = false;
           _namaController.clear();
           _kelasController.clear();
+          _selectedStudent = null;
         });
         return;
       }
@@ -86,7 +91,10 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
       });
 
       try {
-        final results = await searchStudents(value);
+        // Pencarian langsung ke database via Supabase
+        final results = await SupabaseService.searchStudents(query);
+        print('🔍 [Pencarian] Ditemukan ${results.length} siswa untuk query "$query"');
+
         if (mounted) {
           setState(() {
             _searchResults = results;
@@ -94,6 +102,7 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
           });
         }
       } catch (e) {
+        print('❌ [Pencarian] Error: $e');
         if (mounted) {
           setState(() {
             _isSearching = false;
@@ -113,6 +122,21 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
       _showSuggestions = false;
       _searchResults = [];
     });
+
+    final authProvider = context.read<AuthProvider>();
+    if (student.tahunPelajaran != authProvider.currentTahunAjar) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '⚠️ Siswa ini terdaftar di tahun ${student.tahunPelajaran ?? '??'}, '
+            'sedangkan tahun aktif saat ini adalah ${authProvider.currentTahunAjar}. '
+            'Pelanggaran akan dicatat di tahun aktif.',
+          ),
+          backgroundColor: Colors.orange,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
   }
 
   void _selectDate() async {
@@ -140,7 +164,7 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
 
       if (_selectedStudent == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Pilih siswa dari autocomplete')),
+          const SnackBar(content: Text('Pilih siswa dari hasil pencarian')),
         );
         return;
       }
@@ -156,7 +180,6 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
         return;
       }
 
-      // Gunakan provider untuk menambah pelanggaran (akan otomatis reload data)
       final success = await violationProvider.addViolation(
         studentId: _selectedStudent!.id,
         jenisPerlanggaran: _selectedJenisPerlanggaran!,
@@ -176,8 +199,6 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
             duration: Duration(seconds: 3),
           ),
         );
-        // Panggil loadData lagi untuk memastikan provider benar-benar segar
-        final authProvider = context.read<AuthProvider>();
         await violationProvider.loadData(tahunPelajaran: authProvider.currentTahunAjar);
         if (mounted) Navigator.of(context).pop();
       } else {
@@ -200,12 +221,11 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        // 🔥 Add padding at bottom to prevent button from being hidden by navigation
         padding: const EdgeInsets.only(
           left: 16.0,
           right: 16.0,
           top: 16.0,
-          bottom: 20.0, // Reduced from 100 since button is floating
+          bottom: 20.0,
         ),
         child: Form(
           key: _formKey,
@@ -266,8 +286,8 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
                         child: Text(
                           'NIS Siswa',
                           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
+                                fontWeight: FontWeight.w500,
+                              ),
                         ),
                       ),
                       if (_nisFromBarcode)
@@ -343,9 +363,17 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
                           itemCount: _searchResults.length,
                           itemBuilder: (context, index) {
                             final student = _searchResults[index];
+                            final authProvider = context.read<AuthProvider>();
+                            final isDifferentYear =
+                                student.tahunPelajaran != authProvider.currentTahunAjar;
                             return ListTile(
                               title: Text(student.namaLengkap),
-                              subtitle: Text('${student.nisn} • ${student.kelas}'),
+                              subtitle: Text(
+                                '${student.nisn} • ${student.kelas}${isDifferentYear ? ' (Tahun: ${student.tahunPelajaran})' : ''}',
+                                style: TextStyle(
+                                  color: isDifferentYear ? Colors.orange : Colors.grey.shade600,
+                                ),
+                              ),
                               onTap: () => _selectStudent(student),
                               dense: true,
                             );
@@ -359,11 +387,40 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
                       _nisController.text.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Siswa tidak ditemukan',
-                        style: TextStyle(
-                          color: Colors.orange.shade700,
-                          fontSize: 12,
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.orange.shade300),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.info_outline, color: Colors.orange.shade700, size: 18),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Siswa tidak ditemukan',
+                                  style: TextStyle(
+                                    color: Colors.orange.shade700,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Pastikan NIS atau nama yang Anda masukkan sudah benar. '
+                              'Jika siswa belum terdaftar, silakan hubungi operator.',
+                              style: TextStyle(
+                                color: Colors.orange.shade800,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -391,17 +448,14 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
               TextFormField(
                 controller: _kelasController,
                 decoration: InputDecoration(
-                  labelText: 'Kelas Siswa (opsional)',
+                  labelText: 'Kelas Siswa',
                   prefixIcon: const Icon(Icons.class_),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  hintText: 'Isi jika pelanggaran terjadi di luar kelas atau sulit mencari pelanggar',
+                  hintText: 'Kelas akan terisi otomatis setelah memilih siswa',
                 ),
-                // tidak wajib karena mungkin pelanggar tidak teridentifikasi dengan kelas
-                validator: (value) {
-                  return null;
-                },
+                readOnly: true,
               ),
               const SizedBox(height: 24),
               Text(
@@ -423,7 +477,8 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
                 items: ViolationScores.allViolations.keys
                     .map((type) {
                       final category = ViolationScores.mapViolationToCategory(type);
-                      final categoryColor = Color(ViolationScores.getCategoryColor(category));
+                      final categoryColor =
+                          Color(ViolationScores.getCategoryColor(category));
                       final score = ViolationScores.getScoreByViolationType(type) ?? 0;
 
                       return DropdownMenuItem(
@@ -486,8 +541,7 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
                 onChanged: (value) {
                   setState(() {
                     _selectedJenisPerlanggaran = value;
-                    _selectedSkor =
-                        ViolationScores.getScoreByViolationType(value!) ?? 0;
+                    _selectedSkor = ViolationScores.getScoreByViolationType(value!) ?? 0;
                   });
                 },
                 validator: (value) {
@@ -583,8 +637,7 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              ViolationScores.getConsequenceCategory(
-                                  _selectedSkor),
+                              ViolationScores.getConsequenceCategory(_selectedSkor),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12,
@@ -615,7 +668,8 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: Color(ViolationScores.getCategoryColor(
-                                    ViolationScores.mapViolationToCategory(_selectedJenisPerlanggaran!))),
+                                    ViolationScores.mapViolationToCategory(
+                                        _selectedJenisPerlanggaran!))),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Row(
@@ -693,17 +747,12 @@ class _InputViolationScreenState extends State<InputViolationScreen> {
                   hintText: 'Jelaskan detail pelanggaran yang terjadi',
                 ),
                 maxLines: 3,
-                validator: (value) {
-                  // [FIX] Deskripsi sekarang opsional - tidak ada validasi
-                  return null;
-                },
               ),
-              const SizedBox(height: 8), // Reduced from 24 since button is now floating
+              const SizedBox(height: 8),
             ],
           ),
         ),
       ),
-      // [FIX] Add floating action button to prevent hiding by device navigation bar
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _submitForm,
         backgroundColor: Colors.green.shade600,

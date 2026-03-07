@@ -2536,6 +2536,23 @@ static Future<bool> addOrangtua({
     }
   }
 
+/// Mencari siswa berdasarkan NISN atau nama (case-insensitive, partial match)
+static Future<List<Student>> searchStudents(String query) async {
+  try {
+    final response = await _client
+        .from('students')
+        .select()
+        .or('nisn.ilike.%$query%,nama_lengkap.ilike.%$query%')
+        .limit(20)
+        .order('nama_lengkap');
+    return (response as List)
+        .map((m) => Student.fromMap(m as Map<String, dynamic>, m['id']))
+        .toList();
+  } catch (e) {
+    print('❌ [SupabaseService] Error searching students: $e');
+    return [];
+  }
+}
   /// Get siswa related to orangtua
   static Future<List<Student>> getSiswaByOrangtua(String orangtuaId) async {
     try {

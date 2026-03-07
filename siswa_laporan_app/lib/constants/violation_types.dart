@@ -1,152 +1,160 @@
 /// Data Tipe Pelanggaran dan Skor berdasarkan dokumen laporan kepribadian siswa
+/// Diselaraskan dengan file "Data konsekuensi (1).pdf"
+///
+/// Digunakan untuk aplikasi pencatatan pelanggaran siswa.
+/// Semua data (kategori, pelanggaran, skor) sesuai dengan dokumen asli.
 
 class ViolationScores {
-  // kategori pelanggaran beserta contoh pelanggaran (tidak berpengaruh pada skor)
-  static const Map<String, Map<String, dynamic>> violationCategories = {
-    'I. ASPEK KEDISIPLINAN': {},
-    'II. KEBERSIHAN & BERPAKAIAN': {},
-    'III. KESEHATAN': {},
-    'IV. TANGGUNG JAWAB': {},
-    'V. SOPAN SANTUN': {},
-    'VI. KEJUJURAN': {},
-    'VII. HUBUNGAN SOSIAL': {},
-    'VIII. KEAGAMAAN': {},
-  }; // data bisa ditambah sesuai dokumen
+  // ===================== KATEGORI PELANGGARAN =====================
+  // Urutan dan nama kategori persis seperti di dokumen (10 kategori)
+  static const Map<String, Map<String, int>> violationCategories = {
+    'I. ASPEK KEDISIPLINAN': {
+      'Terlambat mengikuti kegiatan Belajar Mengajar': 10,
+      'Tidak masuk sekolah 5x tanpa surat keterangan dari orang tua': 25,
+      'Tidak masuk sekolah karena sakit lebih dari 2 hari berturut-turut tanpa surat keterangan dari dokter': 5,
+      'Terlambat mengikuti upacara bendera / apel senin': 10,
+      'Meninggalkan kelas / sekolah saat KBM berlangsung tanpa seijin Kepala Sekolah atau petugas yang ditunjuk': 15,
+      'Pulang sekolah sebelum waktunya': 15,
+      'Tidak mengikuti upacara / apel bendera tanpa surat keterangan': 15,
+    },
+    'II. KEBERSIHAN': {
+      'Tidak memakai seragam sekolah dengan bersih, rapi dan lengkap dengan atributnya': 15,
+      'Berambut gondrong untuk pria dan rambut tidak diatur rapi untuk perempuan': 15,
+      'Membuang sampah tidak pada tempatnya': 10,
+      'Tidak melaksanakan piket kelas': 10,
+      'Mewarnai rambut': 20,
+      'Memelihara kuku panjang': 10,
+      'Berhias dan memakai perhiasan yang berlebihan': 15,
+      'Memakai asesories perhiasan tidak pada tempatnya': 15,
+      'Merusak dan mencoret-coret sarana & prasarana sekolah': 15,
+      'Memotong rambut tidak sesuai ketentuan sekolah': 10,
+    },
+    'III. KESEHATAN': {
+      'Menggantungkan baju atau celana sehabis melakukan olahraga didalam kelas': 10,
+      'membawa dan mengkonsumsi rokok ( Elektrik maupun Rokok Biasa ) dilingkungan sekolah': 20,
+      'Bertato': 50,
+      'Tidak mengikuti aktivitas dalam bentuk olahraga atau bentuk aktivitas jasmani yang diselenggarakan sekolah': 10,
+      // Pelanggaran berat (skor 100) dimasukkan dalam kategori ini sesuai dokumen
+      'Pembawa / Pengedar / Pengguna / Mengkonsumsi obat-obatan terlarang / Narkoba': 100,
+      'Pembawa / Pengguna / Pengedar minuman keras / arak': 100,
+    },
+    'IV. TANGGUNG JAWAB': {
+      'Tidak mengerjakan piket / tugas': 10,
+      'Tidak menggumpulkan tugas-tugas sekolah tepat waktu': 10,
+      'Menyalahgunakan uang sekolah': 40,
+      'Memalsu dan mengubah dokumen tertulis': 40,
+      'Tidak membawa buku akhlak mulya dan kepribadian': 10,
+    },
+    'V. SOPAN SANTUN': {
+      'Mengendarai motor / sepeda dibatas zona terlarang': 10,
+      'Berada / Bermain-main diarea parkir kendaraan Kepala Sekolah / Guru / Karyawan / Siswa': 10,
+      'Menerobos / melompat pagar': 15,
+      'Menghidupkan alat komunikasi/HP saat KBM berlangsung tanpa kesepakatan / seijin dari guru': 20,
+      'Tidur saat KBM berlangsung': 10,
+      'Tidak menghargai Kepala Sekolah / Guru / karyawan': 30,
+      'Mencemarkan nama baik warga sekolah': 30,
+    },
+    'VI. PERCAYA DIRI': {
+      'Tidak mengerjakan tugas kelompok': 15,
+      'Menang sendiri dalam kegiatan kelompok': 15,
+      'Acuh tak acuh melaksanakan tugas kelompok': 15,
+      'Berbuat curang dalam melaksanakan tugas kelompok': 15,
+    },
+    'VII. KOMPETITIF / KERJASAMA': {
+      'Tidak mengerjakan tugas kelompok': 15,
+      'Menang sendiri dalam kegiatan kelompok': 15,
+      'Acuh tak acuh melaksanakan tugas kelompok': 15,
+      'Berbuat curang dalam melaksanakan tugas kelompok': 15,
+    },
+    'VIII. HUBUNGAN SOSIAL': {
+      'Berkelahi / main hakim sendiri': 40,
+      'Menjadi pengurus / anggota anak nakal / geng': 40,
+      'Mengompas barang / uang teman disekolah / diluar sekolah': 40,
+      'Melakukan pelecehan seksual': 40,
+      'Menghasut/menyebarkan fitnah yang didapat menimbulkan keresahan baik langsung maupun lewat sosial media': 40,
+      'Pacaran di lingkungan sekolah': 15,
+      'Melakukan perundungan baik fisik maupun non fisik': 25,
+      // Pelanggaran berat (skor 100)
+      'Mencuri / penggelapan / penipuan / pemerasan': 100,
+      'Melakukan penganiayaan / penggeroyokan': 100,
+      'Melakukan pembunuhan': 100,
+      'Melakukan perjudian dengan uang': 100,
+      'Melakukan Perzinaan / hamil / menghamili': 100,
+      'Menikah': 100,
+    },
+    'IX. KEJUJURAN': {
+      'Berbohong pada Kepala sekolah / Guru / Karyawan': 20,
+      'Berbohong pada teman': 10,
+      'Tidak menepati janji': 10,
+      'Berbuat curang dalam kegiatan sekolah': 15,
+      'Mengambil barang milik orang lain': 40,
+    },
+    'X. PELAKSANAAN IBADAH RITUAL': {
+      'Tidak mengikuti kegiatan keagamaan di sekolah': 10,
+    },
+  };
 
-  // Warna untuk setiap kategori pelanggaran
+  // ===================== WARNA KATEGORI =====================
+  // Warna untuk setiap kategori (format ARGB hex)
   static const Map<String, int> categoryColors = {
     'I. ASPEK KEDISIPLINAN': 0xFF2196F3,      // Biru
-    'II. KEBERSIHAN & BERPAKAIAN': 0xFF009688, // Teal/Hijau
+    'II. KEBERSIHAN': 0xFF009688,             // Teal
     'III. KESEHATAN': 0xFF4CAF50,             // Hijau
-    'IV. TANGGUNG JAWAB': 0xFFFFC107,        // Amber
-    'V. SOPAN SANTUN': 0xFF9C27B0,           // Ungu
-    'VI. KEJUJURAN': 0xFFE91E63,             // Pink
-    'VII. HUBUNGAN SOSIAL': 0xFFF44336,      // Merah
-    'VIII. KEAGAMAAN': 0xFF673AB7,           // Deep Purple
+    'IV. TANGGUNG JAWAB': 0xFFFFC107,          // Amber
+    'V. SOPAN SANTUN': 0xFF9C27B0,             // Ungu
+    'VI. PERCAYA DIRI': 0xFFCDDC39,            // Lime
+    'VII. KOMPETITIF / KERJASAMA': 0xFF795548, // Brown
+    'VIII. HUBUNGAN SOSIAL': 0xFFF44336,       // Merah
+    'IX. KEJUJURAN': 0xFFE91E63,               // Pink
+    'X. PELAKSANAAN IBADAH RITUAL': 0xFF673AB7, // Deep Purple
   };
 
-  // Map untuk kemudahan akses dengan nama yang jelas
-  static const Map<String, int> allViolations = {
-    // I. ASPEK KEDISIPLINAN
-    'Terlambat mengikuti kegiatan belajar mengajar': 10,
-    'Tidak masuk sekolah 5x tanpa surat keterangan dari orang tua': 25,
-    'Tidak masuk sekolah karena sakit tetapi tanpa surat keterangan dari dokter': 5,
-    'Terlambat mengikuti upacara bendera/apel senin': 10,
-    'Meninggalkan kelas/sekolah saat KBM berlangsung tanpa seijin kepala sekolah atau petugas piket': 15,
-    'Pulang sekolah sebelum waktunya': 15,
-    'Tidak mengikuti upacara/bendera tanpa surat keterangan': 15,
-    'Datang terlambat saat jam masuk sekolah': 5,
-    'Keluar dari kelas saat jam pelajaran tanpa izin': 10,
-
-    // II. KEBERSIHAN & BERPAKAIAN
-    'Tidak memakai seragam sekolah dengan bersih, rapi dan lengkap dengan atributnya': 15,
-    'Berambut gondrong untuk pria dan rambut tidak diatur rapi untuk perempuan': 15,
-    'Membuang sampah tidak pada tempatnya': 10,
-    'Tidak melaksanakan piket bersih': 10,
-    'Mewarnai rambut/tidak sesuai ketentuan': 20,
-    'Memelihara kuku panjang': 10,
-    'Berhias dan memakai perhiasan yang berlebihan': 15,
-    'Memakai asesoris perhiasan tidak sesuai ketentuan sekolah': 15,
-    'Merusak dan mencoret-coreet sarana & prasarana sekolah': 15,
-    'Memotong rambut tidak sesuai ketentuan sekolah': 10,
-    'Memakai sepatu yang tidak sesuai aturan': 8,
-    'Tidak mengenakan kaos kaki': 5,
-
-    // III. KESEHATAN
-    'Menggunakan baju atau celana secara tidak wajar saat olahraga': 10,
-    'Membawa dan mengkonsumsi rokok/elektrik di lingkungan sekolah': 20,
-    'Bertato': 50,
-    'Tidak mengikuti aktivitas olahraga yang diselenggarakan sekolah': 10,
-    'Menggunakan narkoba/obat-obatan terlarang': 100,
-    'Minum minuman keras': 60,
-    'Sakit/tidak fit namun tidak membawa surat keterangan': 5,
-    'Tidak mengikuti pemeriksaan kesehatan': 8,
-
-    // IV. TANGGUNG JAWAB
-    'Tidak mengerjakan piket/tugas': 10,
-    'Tidak mengumpulkan tugas sekolah tepat waktu': 10,
-    'Menyalahgunakan uang sekolah': 40,
-    'Meminjam dan mengambil dokumen tertulis tanpa izin': 30,
-    'Tidak membawa buku pelajaran yang diwajibkan': 10,
-    'Melalaikan tugas sebagai pengurus kelas/sekolah': 15,
-    'Terlambat mengumpulkan laporan atau dokumen': 8,
-
-    // V. SOPAN SANTUN
-    'Mengendarai motor atau sepeda di zona terlarang': 10,
-    'Berada/bermain di area parkir kendaraan kepala sekolah/guru/karyawan': 10,
-    'Merusak atau melompati pagar sekolah': 15,
-    'Menyujung/menghina guru atau karyawan': 10,
-    'Tidak menghargai kepala sekolah/guru/karyawan': 30,
-    'Mencemarkan nama baik warga sekolah': 30,
-    'Berkata-kata kasar/kotor': 10,
-    'Tidak bersalaman saat bertemu guru': 5,
-    'Berbicara sendiri saat pelajaran dimulai': 5,
-
-    // VI. KEJUJURAN
-    'Berbohong pada kepala sekolah/guru/karyawan': 20,
-    'Berbohong pada teman': 10,
-    'Menyontek saat ulangan': 15,
-    'Berbuat curang dalam kejuaraan sekolah': 10,
-    'Meniru tanda tangan orang tua': 25,
-    'Memberikan data palsu': 20,
-
-    // VII. HUBUNGAN SOSIAL
-    'Berkelahi pada kepala sekolah/guru/karyawan': 20,
-    'Berkelahi dengan teman': 10,
-    'Berkelahi di lingkungan sekolah': 10,
-    'Melakukan pelecehan seksual': 40,
-    'Mengancam atau mengancam melalui media': 15,
-    'Pacaran di lingkungan sekolah': 25,
-    'Melaksanakan perundungan baik fisik maupun non fisik': 30,
-    'Cyberbullying/konten negatif di media sosial': 25,
-    'Mem-bully atau memanggil nama panggilan yang tidak pantas': 15,
-    'Membuat klik eksklusif/mengasingkan teman': 12,
-
-    // VIII. KEAGAMAAN
-    'Tidak mengikuti kegiatan lembaga keagamaan di sekolah': 10,
-    'Tidak melaksanakan ibadah sesuai agama': 15,
-    'Mengganggu kegiatan ibadah teman': 20,
-    'Tidak menghormati kepercayaan/agama teman': 20,
-  };
-
-  // Kategori Konsekuensi
+  // ===================== KATEGORI KONSEKUENSI =====================
+  // Pedoman pembimbingan dan pemberian konsekuensi (berdasarkan skor total)
   static const Map<String, Map<String, dynamic>> consequenceCategories = {
     'Ringan': {
       'skor_min': 5,
       'skor_max': 40,
       'tindakan': [
-        'Peringatan Lisan',
-        'Peringatan Tertulis',
-        'Pertemuan dengan Orang Tua',
-        'Tugas Piket Tambahan',
-        'Membersihkan Ruang/Area Sekolah',
-        'Mengerjakan Tugas Khusus',
+        'Peringatan secara lisan',
+        'Pembinaan 1, 2, dan 3',
+        'Pemanggilan Orang tua / wali murid',
+        'Membuat surat kesepakatan bermaterial 10.000',
       ],
     },
     'Sedang': {
       'skor_min': 41,
       'skor_max': 99,
       'tindakan': [
-        'Surat Peringatan dari Kepala Sekolah',
-        'Skorsing 1-3 Hari',
-        'Rapat dengan Orang Tua',
-        'Program Bimbingan Khusus',
-        'Penugasan Sosial Kemasyarakatan',
-        'Pencabutan Hak Tertentu (Prestasi, Ekstrakurikuler)',
+        'Konsekuensi ringan',
+        'Pembinaan 1, 2, dan 3',
+        'Pemanggilan Orang tua / wali murid',
+        'Membuat surat kesepakatan bermaterial 10.000',
+        'Skorsing',
       ],
     },
     'Berat': {
       'skor_min': 100,
-      'skor_max': 500,
+      'skor_max': 500, // tidak ada batas maks eksplisit, diasumsikan 500
       'tindakan': [
-        'Dikembalikan kepada orang tua / wali murid',
-        'Diberhentikan dari sekolah',
-        'Dilaporkan kepada pihak berwenang',
+        'Dikembalikan pada orang tua / wali murid',
       ],
     },
   };
 
-  // Fungsi helper untuk mendapatkan kategori konsekuensi
+  // ===================== MAP ALL VIOLATIONS (FLAT) =====================
+  // Untuk kemudahan akses, dibuat dari violationCategories
+  static Map<String, int> get allViolations {
+    Map<String, int> all = {};
+    for (var category in violationCategories.values) {
+      all.addAll(category);
+    }
+    return all;
+  }
+
+  // ===================== FUNGSI HELPER =====================
+
+  /// Mendapatkan kategori konsekuensi berdasarkan total skor
   static String getConsequenceCategory(int totalScore) {
     if (totalScore >= 100) {
       return 'Berat';
@@ -157,68 +165,82 @@ class ViolationScores {
     }
   }
 
-  // Fungsi helper untuk mendapatkan warna kategori
+  /// Mendapatkan warna untuk suatu kategori pelanggaran
   static int getCategoryColor(String category) {
-    return categoryColors[category] ?? 0xFF2196F3;
+    return categoryColors[category] ?? 0xFF2196F3; // default biru
   }
 
-  // Fungsi helper untuk mendapatkan kategori dari jenis pelanggaran
-  static String? getCategoryFromViolationType(String violationType) {
-    // Cari di semua kategori
-    if (allViolations.containsKey(violationType)) {
-      // Karena struktur berubah, cek dari allViolations
-      return mapViolationToCategory(violationType);
-    }
-    return null;
-  }
-
-  // Helper untuk mapping pelanggaran ke kategori berdasarkan nama
-  static String mapViolationToCategory(String violationType) {
-    return _mapViolationToCategory(violationType);
-  }
-
-  // Helper Private untuk mapping pelanggaran ke kategori berdasarkan nama
-  static String _mapViolationToCategory(String violationType) {
-    final disciplineKeywords = ['terlambat', 'tidak masuk', 'upacara', 'kelas', 'pulang'];
-    final cleanlinessKeywords = ['seragam', 'rambut', 'sampah', 'piket', 'kuku', 'perhiasan'];
-    final healthKeywords = ['olahraga', 'rokok', 'tato', 'narkoba', 'minum'];
-    final responsibilityKeywords = ['piket', 'tugas', 'uang', 'dokumen', 'buku', 'pengurus'];
-    final moralKeywords = ['motor', 'pagar', 'hinaan', 'junjung', 'nama baik', 'kasar'];
-    final honestyKeywords = ['bohong', 'sontek', 'curang', 'tanda tangan', 'palsu'];
-    final socialKeywords = ['berkelahi', 'ancam', 'pacaran', 'bully', 'cyber'];
-    final religionKeywords = ['keagamaan', 'ibadah', 'agama'];
-
-    final lower = violationType.toLowerCase();
-    
-    if (disciplineKeywords.any((k) => lower.contains(k))) return 'I. ASPEK KEDISIPLINAN';
-    if (cleanlinessKeywords.any((k) => lower.contains(k))) return 'II. KEBERSIHAN & BERPAKAIAN';
-    if (healthKeywords.any((k) => lower.contains(k))) return 'III. KESEHATAN';
-    if (responsibilityKeywords.any((k) => lower.contains(k))) return 'IV. TANGGUNG JAWAB';
-    if (moralKeywords.any((k) => lower.contains(k))) return 'V. SOPAN SANTUN';
-    if (honestyKeywords.any((k) => lower.contains(k))) return 'VI. KEJUJURAN';
-    if (socialKeywords.any((k) => lower.contains(k))) return 'VII. HUBUNGAN SOSIAL';
-    if (religionKeywords.any((k) => lower.contains(k))) return 'VIII. KEAGAMAAN';
-    
-    return 'I. ASPEK KEDISIPLINAN'; // default
-  }
-
-  // Fungsi helper untuk mendapatkan skor berdasarkan nama pelanggaran
-  static int? getScoreByViolationType(String violationType) {
-    return allViolations[violationType];
-  }
-
-  // Dapatkan semua kategori pelanggaran
+  /// Mendapatkan daftar semua kategori pelanggaran (urut sesuai dokumen)
   static List<String> getAllViolationCategories() {
     return violationCategories.keys.toList();
   }
 
-  // Dapatkan semua pelanggaran dalam kategori
+  /// Mendapatkan daftar semua pelanggaran dalam satu kategori
   static List<String> getViolationsByCategory(String category) {
     return violationCategories[category]?.keys.toList() ?? [];
   }
 
-  // Dapatkan skor pelanggaran berdasarkan kategori dan nama
-  static int? getViolationScore(String category, String violationName) {
-    return (violationCategories[category]?[violationName] as int?);
+  /// Mendapatkan skor untuk suatu pelanggaran berdasarkan nama persis
+  static int? getScoreByViolationType(String violationName) {
+    return allViolations[violationName];
+  }
+
+  /// Mendapatkan kategori dari suatu pelanggaran berdasarkan nama
+  static String? getCategoryFromViolationType(String violationName) {
+    for (var entry in violationCategories.entries) {
+      if (entry.value.containsKey(violationName)) {
+        return entry.key;
+      }
+    }
+    return null;
+  }
+
+  /// Mendapatkan semua pelanggaran dalam bentuk Map flat (nama -> skor)
+  static Map<String, int> getAllViolationsMap() {
+    return allViolations;
+  }
+
+  /// Mendapatkan tindakan konsekuensi berdasarkan kategori dan total skor
+  static List<String> getConsequenceActions(String category, int totalScore) {
+    return consequenceCategories[category]?['tindakan'] as List<String>? ?? [];
+  }
+
+  // ===================== MAPPING BERDASARKAN KEYWORD (untuk pencarian fleksibel) =====================
+  // Fungsi ini memetakan teks pelanggaran ke kategori berdasarkan kata kunci,
+  // berguna jika input tidak persis dengan nama di database.
+  static String mapViolationToCategory(String violationType) {
+    return _mapViolationToCategory(violationType);
+  }
+
+  static String _mapViolationToCategory(String violationType) {
+    final lower = violationType.toLowerCase();
+
+    // Kata kunci untuk setiap kategori (berdasarkan PDF)
+    if (_containsAny(lower, ['terlambat', 'tidak masuk', 'upacara', 'kelas', 'pulang'])) 
+      return 'I. ASPEK KEDISIPLINAN';
+    if (_containsAny(lower, ['seragam', 'rambut', 'sampah', 'piket', 'kuku', 'perhiasan', 'asesoris', 'mewarnai', 'memotong', 'coret']))
+      return 'II. KEBERSIHAN';
+    if (_containsAny(lower, ['olahraga', 'baju', 'rokok', 'tato', 'narkoba', 'obat', 'minuman keras', 'arak']))
+      return 'III. KESEHATAN';
+    if (_containsAny(lower, ['piket', 'tugas', 'uang', 'dokumen', 'buku', 'akhlak', 'memalsu']))
+      return 'IV. TANGGUNG JAWAB';
+    if (_containsAny(lower, ['motor', 'sepeda', 'parkir', 'pagar', 'hp', 'tidur', 'menghargai', 'nama baik']))
+      return 'V. SOPAN SANTUN';
+    if (_containsAny(lower, ['tugas kelompok', 'menang sendiri', 'acuh', 'curang']))
+      return 'VI. PERCAYA DIRI'; // atau bisa juga VII, tapi kita pilih yang pertama
+    if (_containsAny(lower, ['kerjasama', 'kompetitif']))
+      return 'VII. KOMPETITIF / KERJASAMA';
+    if (_containsAny(lower, ['berkelahi', 'main hakim', 'geng', 'mengompas', 'pelecehan', 'fitnah', 'pacaran', 'perundungan', 'curi', 'penggelapan', 'penipuan', 'penganiayaan', 'pembunuhan', 'judi', 'zina', 'hamil', 'menikah']))
+      return 'VIII. HUBUNGAN SOSIAL';
+    if (_containsAny(lower, ['bohong', 'teman', 'janji', 'curang', 'mengambil', 'barang']))
+      return 'IX. KEJUJURAN';
+    if (_containsAny(lower, ['keagamaan', 'ibadah']))
+      return 'X. PELAKSANAAN IBADAH RITUAL';
+
+    return 'I. ASPEK KEDISIPLINAN'; // default
+  }
+
+  static bool _containsAny(String text, List<String> keywords) {
+    return keywords.any((k) => text.contains(k));
   }
 }

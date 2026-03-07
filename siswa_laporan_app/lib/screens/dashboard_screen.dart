@@ -1,4 +1,4 @@
-// lib/screens/dashboard_screen.dart
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +9,18 @@ import 'report_screen.dart';
 import 'action_screen.dart';
 import 'prestasi_screen.dart';
 
+// ==================== TAB TINDAKAN (STUB) ====================
+Widget _buildActionTab(BuildContext context, AuthProvider authProvider, ViolationProvider violationProvider) {
+  // TODO: Implement actual content for Tindakan tab
+  return Center(
+    child: Text(
+      'Tab Tindakan belum diimplementasikan',
+      style: TextStyle(color: Colors.grey, fontSize: 16),
+      textAlign: TextAlign.center,
+    ),
+  );
+}
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -17,6 +29,19 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> with TickerProviderStateMixin {
+    // Helper untuk deteksi tab Catatan aktif berbasis label
+    bool _isCatatanTabSelected() {
+      final authProvider = context.read<AuthProvider>();
+      final tabLabels = <String>['Dashboard', 'Catatan'];
+      if (authProvider.selectedRole != 'mapel') {
+        tabLabels.addAll(['Tindakan', 'Laporan']);
+      }
+      tabLabels.add('Prestasi');
+      if (_selectedIndex < tabLabels.length) {
+        return tabLabels[_selectedIndex] == 'Catatan';
+      }
+      return false;
+    }
   int _selectedIndex = 0;
   late TabController _tabController;
   String? _selectedRole;
@@ -218,59 +243,50 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
     final violationProvider = context.watch<ViolationProvider>();
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.blue.shade50, Colors.white],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              expandedHeight: 120,
-              floating: true,
-              pinned: true,
-              backgroundColor: Colors.blue.shade700,
-              flexibleSpace: FlexibleSpaceBar(
-                titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
-                title: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        _selectedRole != null ? _getRoleIcon(_selectedRole!) : Icons.dashboard,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            authProvider.currentUser?.nama ?? 'Guru',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _selectedRole != null ? _getRoleName(_selectedRole!) : 'Guru',
-                            style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.9)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      body: Column(
+        children: [
+          // AppBar
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.blue.shade700,
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(24),
+                bottomRight: Radius.circular(24),
               ),
-              actions: [
+            ),
+            padding: const EdgeInsets.only(top: 36, left: 20, right: 20, bottom: 12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    _selectedRole != null ? _getRoleIcon(_selectedRole!) : Icons.dashboard,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        authProvider.currentUser?.nama ?? 'Guru',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _selectedRole != null ? _getRoleName(_selectedRole!) : 'Guru',
+                        style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.9)),
+                      ),
+                    ],
+                  ),
+                ),
                 Container(
                   margin: const EdgeInsets.only(right: 8),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -309,100 +325,42 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                 ),
               ],
             ),
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _SliverAppBarDelegate(
-                TabBar(
-                  controller: _tabController,
-                  labelColor: Colors.blue.shade700,
-                  unselectedLabelColor: Colors.grey,
-                  indicatorColor: Colors.blue.shade700,
-                  indicatorWeight: 3,
-                  isScrollable: false,
-                  tabAlignment: TabAlignment.fill,
-                  tabs: [ 
-                    Tab(
-                      icon: const Icon(Icons.dashboard, size: 20),
-                      text: 'Dashboard',
-                      iconMargin: const EdgeInsets.only(bottom: 4),
-                    ),
-                    Tab(
-                      icon: const Icon(Icons.edit_note, size: 20),
-                      text: 'Catatan',
-                      iconMargin: const EdgeInsets.only(bottom: 4),
-                    ),
-                    // [FIX] Conditionally show tabs to match TabBarView children
-                    if (authProvider.selectedRole != 'mapel')
-                      Tab(
-                        icon: const Icon(Icons.assignment, size: 20),
-                        text: 'Tindakan',
-                        iconMargin: const EdgeInsets.only(bottom: 4),
-                      ),
-                    if (authProvider.selectedRole != 'mapel')
-                      Tab(
-                        icon: const Icon(Icons.report, size: 20),
-                        text: 'Laporan',
-                        iconMargin: const EdgeInsets.only(bottom: 4),
-                      ),
-                    Tab(
-                      icon: const Icon(Icons.emoji_events, size: 20),
-                      text: 'Prestasi',
-                      iconMargin: const EdgeInsets.only(bottom: 4),
-                    ),
-                  ],
-                ),
-              ),
+          ),
+          // TabBar
+          Material(
+            color: Colors.white,
+            child: TabBar(
+              controller: _tabController,
+              labelColor: Colors.blue.shade700,
+              unselectedLabelColor: Colors.grey,
+              indicatorColor: Colors.blue.shade700,
+              indicatorWeight: 3,
+              isScrollable: false,
+              tabs: [
+                Tab(icon: const Icon(Icons.dashboard, size: 20), text: 'Dashboard'),
+                Tab(icon: const Icon(Icons.edit_note, size: 20), text: 'Catatan'),
+                if (authProvider.selectedRole != 'mapel') Tab(icon: const Icon(Icons.assignment, size: 20), text: 'Tindakan'),
+                if (authProvider.selectedRole != 'mapel') Tab(icon: const Icon(Icons.report, size: 20), text: 'Laporan'),
+                Tab(icon: const Icon(Icons.emoji_events, size: 20), text: 'Prestasi'),
+              ],
             ),
-            SliverFillRemaining(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildDashboardTab(context, authProvider, violationProvider),
-                  _buildViolationTab(context, authProvider, violationProvider),
-                  if (authProvider.selectedRole != 'mapel') _buildActionTab(context, authProvider, violationProvider),
-                  if (authProvider.selectedRole != 'mapel') const ReportScreen(),
-                  const PrestasiScreen(),
-                ],
-              ),
+          ),
+          // TabBarView
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildDashboardTab(context, authProvider, violationProvider),
+                _buildViolationTab(context, authProvider, violationProvider),
+                if (authProvider.selectedRole != 'mapel') _buildActionTab(context, authProvider, violationProvider),
+                if (authProvider.selectedRole != 'mapel') const ReportScreen(),
+                const PrestasiScreen(),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-      floatingActionButton: _selectedIndex == 1
-          ? FloatingActionButton.extended(
-              onPressed: () {
-                // Navigate to input violation screen untuk manual input
-                Navigator.of(context).pushNamed('/input-violation').then((_) {
-                  // Reload data setelah input
-                  final authProvider = context.read<AuthProvider>();
-                  final violationProvider = context.read<ViolationProvider>();
-                  violationProvider.loadData(tahunPelajaran: authProvider.currentTahunAjar);
-                });
-              },
-              backgroundColor: Colors.orange.shade600,
-              icon: const Icon(Icons.add),
-              label: const Text('Input Manual'),
-            )
-          : ((_selectedIndex == 2 && authProvider.selectedRole == 'mapel') || 
-              (_selectedIndex == 4 && authProvider.selectedRole != 'mapel'))
-              ? (authProvider.selectedRole == 'wali_kelas'
-                  ? FloatingActionButton.extended(
-                      onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (dialogContext) => AddPrestasiDialog(
-                            onPrestasiAdded: () {
-                              setState(() {});
-                            },
-                          ),
-                        );
-                      },
-                      backgroundColor: Colors.amber.shade600,
-                      icon: const Icon(Icons.emoji_events),
-                      label: const Text('Prestasi'),
-                    )
-                  : null)
-              : null,
+      // floatingActionButton dihapus, button input manual hanya fixed di tab Catatan
     );
   }
 
@@ -1001,266 +959,151 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
 
     // Return dengan toggle untuk wali_kelas
     if (authProvider.selectedRole == 'wali_kelas') {
-      return Column(
+      return Stack(
         children: [
-          // Toggle untuk view semua vs anak wali saja
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.blue.shade200),
+          Column(
+            children: [
+              // Toggle untuk view semua vs anak wali saja
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.blue.shade200),
+                  ),
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _showAllViolationsInCatatan = false),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: !_showAllViolationsInCatatan ? Colors.blue.shade700 : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.group,
+                                  color: !_showAllViolationsInCatatan ? Colors.white : Colors.blue.shade700,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Anak Wali',
+                                  style: TextStyle(
+                                    color: !_showAllViolationsInCatatan ? Colors.white : Colors.blue.shade700,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _showAllViolationsInCatatan = true),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: _showAllViolationsInCatatan ? Colors.blue.shade700 : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.list,
+                                  color: _showAllViolationsInCatatan ? Colors.white : Colors.blue.shade700,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Semua',
+                                  style: TextStyle(
+                                    color: _showAllViolationsInCatatan ? Colors.white : Colors.blue.shade700,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => _showAllViolationsInCatatan = false),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: !_showAllViolationsInCatatan ? Colors.blue.shade700 : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.group,
-                              color: !_showAllViolationsInCatatan ? Colors.white : Colors.blue.shade700,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Anak Wali',
-                              style: TextStyle(
-                                color: !_showAllViolationsInCatatan ? Colors.white : Colors.blue.shade700,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+              Expanded(child: violationContent),
+            ],
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pushNamed('/input-violation').then((_) {
+                      final authProvider = context.read<AuthProvider>();
+                      final violationProvider = context.read<ViolationProvider>();
+                      violationProvider.loadData(tahunPelajaran: authProvider.currentTahunAjar);
+                    });
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Input Manual'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange.shade600,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => _showAllViolationsInCatatan = true),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: _showAllViolationsInCatatan ? Colors.blue.shade700 : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.list,
-                              color: _showAllViolationsInCatatan ? Colors.white : Colors.blue.shade700,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Semua',
-                              style: TextStyle(
-                                color: _showAllViolationsInCatatan ? Colors.white : Colors.blue.shade700,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-          Expanded(child: violationContent),
         ],
       );
     }
 
-    return violationContent;
-  }
-
-  // ==================== TAB TINDAKAN (diperbaiki) ====================
-  Widget _buildActionTab(BuildContext context, AuthProvider authProvider,
-      ViolationProvider violationProvider) {
-    final filteredAggregated = _getFilteredAggregated(violationProvider, authProvider);
-    final allViolations = <Map<String, dynamic>>[];
-
-    for (var entry in filteredAggregated.values) {
-      // 🔥 PERBAIKAN: gunakan List<Violation>.from
-      final violations = List<Violation>.from(entry['violations']);
-      for (var v in violations) {
-        final status = violationProvider.getActionStatusByViolationId(v.id);
-        // 🔥 Only show violations that are PENDING or don't have actions yet
-        // APPROVED violations will go to Laporan tab instead
-        if (status == 'pending' || status == 'Belum ada tindakan') {
-          allViolations.add({
-            'id': v.id,
-            'studentId': entry['studentId'],
-            'studentName': entry['nama'],
-            'studentKelas': entry['kelas'],
-            'studentNisn': entry['nisn'],
-            'jenis': v.jenisPerlanggaran,
-            'skor': v.skorPerlanggaran,
-            'tanggal': v.tanggalPerlanggaran,
-            'deskripsi': v.deskripsi ?? '',
-            'guruPelapor': v.guruInputNama,
-            'status': status,
-          });
-        }
-      }
-    }
-
-    allViolations.sort((a, b) => b['tanggal'].compareTo(a['tanggal']));
-
-    if (allViolations.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.done_all, size: 64, color: Colors.green.shade300),
-            const SizedBox(height: 16),
-            Text('Semua pelanggaran sudah ditindaklanjuti', style: TextStyle(color: Colors.grey.shade600, fontSize: 16)),
-          ],
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: allViolations.length,
-      itemBuilder: (context, index) {
-        final v = allViolations[index];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: Colors.purple.shade100,
-                      child: Text(v['studentName'][0].toUpperCase(), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.purple)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(v['studentName'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                          Text('${v['studentKelas']} | NIS: ${v['studentNisn']}', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.red),
-                      ),
-                      child: Text('+${v['skor']}', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
+    // Untuk role lain, tetap tampilkan button fixed di bawah
+    return Stack(
+      children: [
+        violationContent,
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pushNamed('/input-violation').then((_) {
+                    final authProvider = context.read<AuthProvider>();
+                    final violationProvider = context.read<ViolationProvider>();
+                    violationProvider.loadData(tahunPelajaran: authProvider.currentTahunAjar);
+                  });
+                },
+                icon: const Icon(Icons.add),
+                label: const Text('Input Manual'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange.shade600,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(v['jenis'], style: const TextStyle(fontWeight: FontWeight.w600)),
-                      if (v['deskripsi'].isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(v['deskripsi'], style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      DateFormat('dd MMM yyyy', 'id_ID').format(v['tanggal']),
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: Colors.orange),
-                      ),
-                      child: Text(
-                        v['status'],
-                        style: const TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => ActionScreen(
-                            violationId: v['id'],
-                            violation: Violation(
-                              id: v['id'],
-                              studentId: v['studentId'],
-                              jenisPerlanggaran: v['jenis'],
-                              deskripsi: v['deskripsi'],
-                              skorPerlanggaran: v['skor'],
-                              tanggalPerlanggaran: v['tanggal'],
-                              guruInputId: '',
-                              guruInputNama: v['guruPelapor'],
-                              createdAt: v['tanggal'],
-                            ),
-                            studentName: v['studentName'],
-                          ),
-                        ),
-                      ).then((_) {
-                        // 🔥 Reload data with correct tahun_pelajaran
-                        final authProvider = context.read<AuthProvider>();
-                        final violationProvider = context.read<ViolationProvider>();
-                        violationProvider.loadData(tahunPelajaran: authProvider.currentTahunAjar);
-                      });
-                    },
-                    icon: const Icon(Icons.edit, size: 16),
-                    label: const Text('BERIKAN TINDAKAN'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.purple.shade600,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 
