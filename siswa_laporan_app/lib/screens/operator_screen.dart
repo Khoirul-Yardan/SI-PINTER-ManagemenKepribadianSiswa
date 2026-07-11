@@ -13,7 +13,6 @@ import 'add_student_screen.dart';
 import 'kelas_management_screen.dart';
 import 'operator_profile_screen.dart';
 
-
 // ===== CONSTANT DECORATIONS untuk optimize =====
 const _contentGradient = BoxDecoration(
   gradient: LinearGradient(
@@ -94,7 +93,7 @@ class _OperatorScreenState extends State<OperatorScreen>
     final newYear = authProvider.currentTahunAjar;
     
     print('🔔 [OperatorScreen] Year changed detected! Old: $_lastLoadedYear, New: $newYear');
-print('[OperatorScreen] Wali & BK assignments will be cleared for new year');
+    print('[OperatorScreen] Wali & BK assignments will be cleared for new year');
     
     // Jika tahun berubah, reload data untuk tahun yang baru
     if (newYear != _lastLoadedYear) {
@@ -156,14 +155,18 @@ print('[OperatorScreen] Wali & BK assignments will be cleared for new year');
         SupabaseService.getOrangtua(), // Fetch orangtua
       ]);
 
-      final guru = results[0] as List<AppUser>;
-      final siswa = results[1] as List<Student>;
-      final allGuruRoles = results[2] as List<GuruRole>;
-      final allWali = results[3] as List<Map<String, dynamic>>;
-      final allBK = results[4] as List<Map<String, dynamic>>;
-      final tahunMaster = results[5] as List<String>;
-      final allKelas = results[6] as List<Kelas>;
-      final orangtua = results[7] as List;
+      // ===== AMBIL DATA =====
+      List<AppUser> guru = results[0] as List<AppUser>;
+      List<Student> siswa = results[1] as List<Student>;
+      List<GuruRole> allGuruRoles = results[2] as List<GuruRole>;
+      List<Map<String, dynamic>> allWali = results[3] as List<Map<String, dynamic>>;
+      List<Map<String, dynamic>> allBK = results[4] as List<Map<String, dynamic>>;
+      List<String> tahunMaster = results[5] as List<String>;
+      List<Kelas> allKelas = results[6] as List<Kelas>;
+      List orangtua = results[7] as List;
+
+      // ===== SORTING GURU SECARA ASCENDING (A-Z) case-insensitive =====
+      guru.sort((a, b) => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()));
 
       print('[OperatorScreen._loadData] Fetched: ${guru.length} guru, ${siswa.length} siswa, ${allGuruRoles.length} roles, ${orangtua.length} orangtua');
 

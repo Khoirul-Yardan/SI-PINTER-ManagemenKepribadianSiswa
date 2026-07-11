@@ -14,7 +14,6 @@ class OperatorProfileScreen extends StatefulWidget {
 
 class _OperatorProfileScreenState extends State<OperatorProfileScreen> {
   late TextEditingController _emailController;
-  late TextEditingController _passwordController;
   late TextEditingController _passwordBruController;
   late TextEditingController _passwordBaruController;
   bool _isLoading = false;
@@ -26,7 +25,6 @@ class _OperatorProfileScreenState extends State<OperatorProfileScreen> {
     super.initState();
     final authProvider = context.read<AuthProvider>();
     _emailController = TextEditingController(text: authProvider.currentUser?.email ?? '');
-    _passwordController = TextEditingController();
     _passwordBruController = TextEditingController();
     _passwordBaruController = TextEditingController();
   }
@@ -34,7 +32,6 @@ class _OperatorProfileScreenState extends State<OperatorProfileScreen> {
   @override
   void dispose() {
     _emailController.dispose();
-    _passwordController.dispose();
     _passwordBruController.dispose();
     _passwordBaruController.dispose();
     super.dispose();
@@ -62,14 +59,27 @@ class _OperatorProfileScreenState extends State<OperatorProfileScreen> {
       );
 
       if (success) {
+        // Update local user email
+        authProvider.updateCurrentUserEmail(_emailController.text.trim());
+
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('✅ Email berhasil diubah!'),
             backgroundColor: Colors.green,
           ),
         );
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('❌ Gagal mengubah email'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('❌ Error: $e'),
@@ -77,7 +87,7 @@ class _OperatorProfileScreenState extends State<OperatorProfileScreen> {
         ),
       );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -110,6 +120,8 @@ class _OperatorProfileScreenState extends State<OperatorProfileScreen> {
         newHash,
       );
 
+      if (!mounted) return;
+
       if (success) {
         _passwordBruController.clear();
         _passwordBaruController.clear();
@@ -128,6 +140,7 @@ class _OperatorProfileScreenState extends State<OperatorProfileScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('❌ Error: $e'),
@@ -135,7 +148,7 @@ class _OperatorProfileScreenState extends State<OperatorProfileScreen> {
         ),
       );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

@@ -42,65 +42,95 @@ class _PrestasiScreenState extends State<PrestasiScreen> {
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
+    // Hanya wali kelas yang bisa menambah prestasi
+    final canAddPrestasi = authProvider.currentUser != null &&
+        (authProvider.currentUser!.isOperator || authProvider.isWaliKelas);
 
-    return FutureBuilder<List<dynamic>>(
-      future: _prestasiData,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
+    return Stack(
+      children: [
+        FutureBuilder<List<dynamic>>(
+          future: _prestasiData,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-        if (snapshot.hasError) {
-          return Center(
-            child: Text('Error: ${snapshot.error}'),
-          );
-        }
+            if (snapshot.hasError) {
+              return Center(
+                child: Text('Error: ${snapshot.error}'),
+              );
+            }
 
-        final prestasiList = (snapshot.data as List?) ?? [];
+            final prestasiList = (snapshot.data as List?) ?? [];
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header Card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header Card
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.shade100,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.emoji_events,
+                                  color: Colors.amber,
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Manajemen Prestasi Siswa',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Tahun Pelajaran: ${authProvider.currentTahunAjar}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.amber.shade100,
-                              borderRadius: BorderRadius.circular(10),
+                              color: Colors.blue.shade50,
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Icon(
-                              Icons.emoji_events,
-                              color: Colors.amber,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Row(
                               children: [
-                                const Text(
-                                  'Manajemen Prestasi Siswa',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
-                                  'Tahun Pelajaran: ${authProvider.currentTahunAjar}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600,
+                                Icon(Icons.info_outline, color: Colors.blue.shade700, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Catat prestasi siswa untuk motivasi dan evaluasi akademik',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.blue.shade700,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -108,82 +138,70 @@ class _PrestasiScreenState extends State<PrestasiScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.info_outline, color: Colors.blue.shade700, size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Catat prestasi siswa untuk motivasi dan evaluasi akademik',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.blue.shade700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Statistics
-              _buildStatistics(prestasiList),
-              const SizedBox(height: 16),
-              // Prestasi List
-              Text(
-                'Daftar Prestasi (${prestasiList.length})',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              prestasiList.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 32),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.emoji_events_outlined,
-                              size: 48,
-                              color: Colors.grey.shade400,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Belum ada prestasi terdaftar',
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: prestasiList.length,
-                      itemBuilder: (context, index) {
-                        final prestasi = prestasiList[index];
-                        return _buildPrestasiCard(prestasi);
-                      },
                     ),
-            ],
+                  ),
+                  const SizedBox(height: 16),
+                  // Statistics
+                  _buildStatistics(prestasiList),
+                  const SizedBox(height: 16),
+                  // Prestasi List
+                  Text(
+                    'Daftar Prestasi (${prestasiList.length})',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  prestasiList.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 32),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.emoji_events_outlined,
+                                  size: 48,
+                                  color: Colors.grey.shade400,
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Belum ada prestasi terdaftar',
+                                  style: TextStyle(
+                                    color: Colors.grey.shade600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: prestasiList.length,
+                          itemBuilder: (context, index) {
+                            final prestasi = prestasiList[index];
+                            return _buildPrestasiCard(prestasi);
+                          },
+                        ),
+                ],
+              ),
+            );
+          },
+        ),
+        // Tombol tambah prestasi (hanya untuk wali kelas)
+        if (canAddPrestasi)
+          Positioned(
+            bottom: 16,
+            right: 16,
+            child: FloatingActionButton(
+              onPressed: showAddPrestasiDialog,
+              backgroundColor: Colors.amber,
+              child: const Icon(Icons.add),
+            ),
           ),
-        );
-      },
+      ],
     );
   }
 
@@ -480,9 +498,9 @@ class AddPrestasiDialog extends StatefulWidget {
 
 class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
   late TextEditingController _nisnController;
-  late TextEditingController _namaPrestationController;
+  late TextEditingController _namaPrestasiController;
   late TextEditingController _deskripsiController;
-  late TextEditingController _hasilPrestationController;
+  late TextEditingController _hasilPrestasiController;
   
   dynamic _selectedStudent;
   List<dynamic> _studentSearchResults = [];
@@ -502,17 +520,17 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
   void initState() {
     super.initState();
     _nisnController = TextEditingController();
-    _namaPrestationController = TextEditingController();
+    _namaPrestasiController = TextEditingController();
     _deskripsiController = TextEditingController();
-    _hasilPrestationController = TextEditingController();
+    _hasilPrestasiController = TextEditingController();
   }
 
   @override
   void dispose() {
     _nisnController.dispose();
-    _namaPrestationController.dispose();
+    _namaPrestasiController.dispose();
     _deskripsiController.dispose();
-    _hasilPrestationController.dispose();
+    _hasilPrestasiController.dispose();
     super.dispose();
   }
 
@@ -527,18 +545,18 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
 
     setState(() => _isSearching = true);
     try {
-      final students = await SupabaseService.getAllStudents();
-      final filtered = students
-          .where((student) => 
-            student.nisn.toLowerCase().contains(query.toLowerCase()) ||
-            student.namaLengkap.toLowerCase().contains(query.toLowerCase()))
-          .toList();
+      // Gunakan searchStudents yang sudah ada (mencari di nisn dan nama_lengkap)
+      final students = await SupabaseService.searchStudents(query);
+      print('🔍 [Prestasi] Search query "$query" returned ${students.length} results');
+      for (var s in students) {
+        print('   - ${s.namaLengkap} (${s.nisn})');
+      }
 
       setState(() {
-        _studentSearchResults = filtered;
+        _studentSearchResults = students;
       });
     } catch (e) {
-      print('❌ Error searching students: $e');
+      print('❌ [Prestasi] Error searching students: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Error mencari siswa')),
@@ -557,7 +575,7 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
       return;
     }
 
-    if (_namaPrestationController.text.isEmpty) {
+    if (_namaPrestasiController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Nama prestasi tidak boleh kosong')),
       );
@@ -570,11 +588,11 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
       final success = await SupabaseService.addPrestasi(
         siswaId: _selectedStudent.id,
         guruId: authProvider.currentUser?.id ?? '',
-        namaPrestasi: _namaPrestationController.text,
+        namaPrestasi: _namaPrestasiController.text,
         deskripsi: _deskripsiController.text,
         tanggalPrestasi: _selectedDate,
         tingkatPrestasi: _selectedTingkat,
-        hasilPrestasi: _hasilPrestationController.text.isEmpty ? null : _hasilPrestationController.text,
+        hasilPrestasi: _hasilPrestasiController.text.isEmpty ? null : _hasilPrestasiController.text,
         tahunPelajaran: authProvider.currentTahunAjar,
       );
 
@@ -584,6 +602,10 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
         );
         widget.onPrestasiAdded();
         Navigator.pop(context);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal menambahkan prestasi')),
+        );
       }
     } catch (e) {
       print('❌ Error adding prestasi: $e');
@@ -658,21 +680,23 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
                     decoration: InputDecoration(
                       hintText: 'Masukkan NISN atau nama siswa...',
                       prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _isSearching ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: Padding(
-                          padding: EdgeInsets.all(12),
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ) : null,
+                      suffixIcon: _isSearching
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: Padding(
+                                padding: EdgeInsets.all(12),
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            )
+                          : null,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  
+
                   // Student Search Results
                   if (_studentSearchResults.isNotEmpty)
                     Container(
@@ -699,7 +723,9 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: isSelected ? Colors.blue.shade50 : null,
-                                border: index > 0 ? Border(top: BorderSide(color: Colors.grey.shade200)) : null,
+                                border: index > 0
+                                    ? Border(top: BorderSide(color: Colors.grey.shade200))
+                                    : null,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -721,7 +747,10 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
                                             ),
                                             Text(
                                               'NISN: ${student.nisn} • Kelas: ${student.kelas}',
-                                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.grey.shade600,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -771,7 +800,7 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
                   ],
 
                   const SizedBox(height: 20),
-                  
+
                   // Prestasi Name
                   const Text(
                     'Nama Prestasi',
@@ -779,7 +808,7 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
                   ),
                   const SizedBox(height: 8),
                   TextField(
-                    controller: _namaPrestationController,
+                    controller: _namaPrestasiController,
                     decoration: InputDecoration(
                       hintText: 'Contoh: Juara 1 Lomba Sains',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -870,7 +899,7 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
                   ),
                   const SizedBox(height: 8),
                   TextField(
-                    controller: _hasilPrestationController,
+                    controller: _hasilPrestasiController,
                     decoration: InputDecoration(
                       hintText: 'Contoh: Sertifikat, Medali, dll',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -892,7 +921,9 @@ class _AddPrestasiDialogState extends State<AddPrestasiDialog> {
                   const SizedBox(width: 8),
                   ElevatedButton.icon(
                     onPressed: _isSubmitting ? null : _submitPrestasi,
-                    icon: _isSubmitting ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check),
+                    icon: _isSubmitting
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.check),
                     label: Text(_isSubmitting ? 'Menyimpan...' : 'Simpan'),
                   ),
                 ],

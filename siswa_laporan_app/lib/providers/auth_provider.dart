@@ -209,6 +209,19 @@ String? get waliKelasId {
   }
 }
 
+void updateCurrentUserEmail(String newEmail) {
+  if (_currentUser == null) return;
+  _currentUser = AppUser(
+    id: _currentUser!.id,
+    email: newEmail,
+    nama: _currentUser!.nama,
+    role: _currentUser!.role,
+    phone: _currentUser!.phone,
+    currentTahunAjar: _currentUser!.currentTahunAjar,
+    createdAt: _currentUser!.createdAt,
+  );
+  notifyListeners();
+}
   Future<bool> changeTahunAjar(String tahunAjar) async {
     if (_currentUser == null) {
       print('❌ [AuthProvider] No user logged in');

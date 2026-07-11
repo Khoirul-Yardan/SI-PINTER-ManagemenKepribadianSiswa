@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -8,16 +7,175 @@ import '../models/violation_model.dart';
 import 'report_screen.dart';
 import 'action_screen.dart';
 import 'prestasi_screen.dart';
+import 'guru_profile_screen.dart';
 
 // ==================== TAB TINDAKAN (STUB) ====================
 Widget _buildActionTab(BuildContext context, AuthProvider authProvider, ViolationProvider violationProvider) {
-  // TODO: Implement actual content for Tindakan tab
-  return Center(
-    child: Text(
-      'Tab Tindakan belum diimplementasikan',
-      style: TextStyle(color: Colors.grey, fontSize: 16),
-      textAlign: TextAlign.center,
-    ),
+  final pendingViolationIds = violationProvider.getPendingViolationIds();
+  final allViolations = violationProvider.violations;
+  final allActionViolationIds = violationProvider.actions.map((a) => a.violationId).toSet();
+
+  // Ambil semua pelanggaran yang:
+  // - id-nya ada di pendingViolationIds (sudah ada action, status pending)
+  // - atau id-nya tidak ada di allActionViolationIds (belum ada tindakan sama sekali)
+  final relevantViolations = allViolations.where((v) => pendingViolationIds.contains(v.id) || !allActionViolationIds.contains(v.id)).toList();
+
+  // Dapatkan data siswa untuk ditampilkan
+  final aggregated = violationProvider.getAggregatedViolationsByStudent();
+  final List<Map<String, dynamic>> pendingItems = [];
+
+  for (var violation in relevantViolations) {
+    final studentData = aggregated[violation.studentId];
+    if (studentData != null) {
+      pendingItems.add({
+        'violation': violation,
+        'studentName': studentData['nama'],
+        'studentKelas': studentData['kelas'],
+        'studentNisn': studentData['nisn'],
+      });
+    }
+  }
+
+  if (pendingItems.isEmpty) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.check_circle_outline, size: 64, color: Colors.green.shade300),
+          const SizedBox(height: 16),
+          Text(
+            'Tidak ada tindakan pending',
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Semua pelanggaran sudah ditindaklanjuti',
+            style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  return ListView.builder(
+    padding: const EdgeInsets.all(16),
+    itemCount: pendingItems.length,
+    itemBuilder: (context, index) {
+      final item = pendingItems[index];
+      final violation = item['violation'] as Violation;
+      return Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: Colors.orange.shade100,
+                    child: Text(
+                      item['studentName'][0].toUpperCase(),
+                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orange),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item['studentName'],
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                        Text(
+                          '${item['studentKelas']} | NIS: ${item['studentNisn']}',
+                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.red),
+                    ),
+                    child: Text(
+                      '+${violation.skorPerlanggaran}',
+                      style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      violation.jenisPerlanggaran,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (violation.deskripsi != null && violation.deskripsi!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        violation.deskripsi!,
+                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    DateFormat('dd MMM yyyy', 'id_ID').format(violation.tanggalPerlanggaran),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ActionScreen(
+                            violationId: violation.id,
+                            violation: violation,
+                            studentName: item['studentName'],
+                          ),
+                        ),
+                      ).then((_) {
+                        // Reload data after returning
+                        violationProvider.loadData(tahunPelajaran: authProvider.currentTahunAjar);
+                      });
+                    },
+                    icon: const Icon(Icons.gavel, size: 16),
+                    label: const Text('Beri Tindakan'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange.shade600,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 
@@ -312,14 +470,26 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                     tooltip: 'Ganti Peran',
                   ),
                 PopupMenuButton(
+                  
                   icon: const Icon(Icons.more_vert),
+                  onSelected: (value) {
+                    if (value == 'profil') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const GuruProfileScreen()),
+                      );
+                    } else if (value == 'logout') {
+                      context.read<AuthProvider>().logout();
+                      Navigator.of(context).pushReplacementNamed('/login');
+                    }
+                  },
                   itemBuilder: (context) => [
                     PopupMenuItem(
+                      value: 'profil',
+                      child: const Text('Profil'),
+                    ),
+                    PopupMenuItem(
+                      value: 'logout',
                       child: const Text('Logout'),
-                      onTap: () {
-                        context.read<AuthProvider>().logout();
-                        Navigator.of(context).pushReplacementNamed('/login');
-                      },
                     ),
                   ],
                 ),
